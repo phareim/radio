@@ -179,7 +179,8 @@ export function createFx(ac: BaseAudioContext): Fx {
   const shaper = ac.createWaveShaper()
   shaper.curve = tapeCurve()
   shaper.oversample = '2x'
-  const makeup = g(1)
+  // Unity small-signal gain at the default clean drive (0.1), so live notes before bar 0 are full level.
+  const makeup = g(Math.tanh(3) / (3 * 0.1))
   const dc = f('highpass', 12, 0.5)
   // Wow and flutter: the whole mix through a short delay whose time wobbles.
   const wow = ac.createDelay(0.05)
@@ -253,7 +254,7 @@ export function createFx(ac: BaseAudioContext): Fx {
   clip.connect(output)
 
   // ---- reverb: two convolvers, crossfaded on the input side --------------------------
-  const reverbIn = g(0)
+  const reverbIn = g(0.5)
   const revHp = f('highpass', 180, 0.6)
   const revLp = f('lowpass', 8500, 0.5)
   reverbIn.connect(revHp)

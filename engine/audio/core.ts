@@ -455,6 +455,15 @@ export function createCore(ac: BaseAudioContext, conductor: ConductorLike): Core
     const t = ac.currentTime + 0.005
     const b = buses[layer] ?? buses.lead
     const v = clamp(Number.isFinite(vel) ? vel : 0.7, 0, 1)
+    // An idle start never scheduled a bar yet, so open this layer's bus for live notes.
+    if (!b.started && b.ramp[3] === 0) {
+      const trim = LAYER_TRIM[b.vc.layer]
+      b.fader.gain.setValueAtTime(trim, t)
+      if (b.gate) b.gate.gain.setValueAtTime(trim, t)
+      b.fade = { from: 1, to: 1, start: 0, bars: 0 }
+      b.ramp = [t, 1, t, 1]
+      b.ramps.push(b.ramp)
+    }
     if ('kit' in sound) {
       const l = b.vc.layer
       // Drums and perc as scheduled hits (the kick pumps and drives the beat); any other layer just plays it.
